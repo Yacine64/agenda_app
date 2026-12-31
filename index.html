@@ -17,7 +17,7 @@ button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:0 16px
 :focus-visible{outline:3px solid #3d5afe;outline-offset:2px}
 header{background:var(--head);color:#1b1b3a;padding:calc(18px + env(safe-area-inset-top)) max(16px,3vw) 16px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-h1{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.05;margin:0;flex:1 1 260px}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.05;margin:0;flex:1 1 200px}
 #next{margin:8px 0 14px;font-size:17px}
 header button{border:2px solid #1b1b3a}header .ar{width:44px;padding:0;font-size:20px}
 header .main{background:#1b1b3a;color:#fff;margin-left:auto}
@@ -54,6 +54,16 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 #del{color:var(--red);padding:0 8px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1b3a;color:#fff;border:1px solid #fff5;border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;z-index:5;min-height:52px;max-width:calc(100vw - 24px)}
 #toast[hidden]{display:none}#toast button{color:#ffd23f}
+#views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px;border:2px solid var(--ink);border-radius:12px;margin-bottom:12px;overflow:hidden}
+#views button{border-radius:0;padding:0}#views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.dh{border-radius:0;text-align:left;min-height:0}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:12px}.strip .dh{text-align:center;padding:6px 0;border-bottom:3px solid transparent}.strip [aria-current]{border-color:var(--ink)}
+.g1{grid-template-columns:48px minmax(0,1fr);border-top:1px solid var(--line)}.g1 .ev{font-size:16px;padding:6px 12px}.g1 .all .ev{min-height:40px}
+.col .ev{display:flex;flex-direction:column;justify-content:flex-start}.hrs i{font-style:normal}.hrs span:first-child{transform:none}
+#view{touch-action:pan-y}
+@media(max-width:700px){#cats{flex-wrap:nowrap;gap:6px}#cats button{flex:1 1 auto;padding:0 6px;font-size:14px}
+.g7{grid-template-columns:22px repeat(7,minmax(0,1fr));margin-inline:-10px}.g7 .dh{padding:4px 0;text-align:center;font-size:13px}.g7 .dh b{font-size:19px}.g7 .hrs span{right:4px}.g7 .hrs i,.g7 .col .ev span{display:none}
+.g7 .ev{font-size:11px;padding:3px;border-radius:5px;hyphens:auto;line-height:1.15}.g7 .all{padding:2px 0}}
 #sync{border:0!important;margin-left:auto;font-size:14px;padding:0 4px;text-align:right}
 #setup{max-width:560px}#setup[hidden]{display:none}#setup li{margin-bottom:8px}#setup ol{padding-left:22px}#setup h2{font-size:24px}#setup a{color:inherit;font-weight:600}#go{background:#1b1b3a;color:#fff}#serr{color:var(--red)}
 </style></head><body>
@@ -68,7 +78,8 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 <li>Crée le jeton, copie-le et colle-le ici. Ne l’envoie à personne.</li></ol>
 <form id="sform"><label>Dépôt des données<input id="s-repo" required pattern="[\w.\-]+/[\w.\-]+" autocapitalize="off" autocomplete="off"></label>
 <label>Jeton GitHub<input id="s-token" type="password" required autocomplete="off"></label><p id="serr" role="alert"></p><button id="go">Relier</button></form></section>
-<div id="body"><div class="row" id="cats" aria-label="Catégories affichées"></div><div id="msg" role="status">Chargement de l’agenda…</div><div id="view"></div></div></main>
+<div id="body"><div id="views" role="group" aria-label="Vue"><button data-v="jour">Jour</button><button data-v="semaine">Semaine</button><button data-v="liste">Liste</button></div>
+<div class="row" id="cats" aria-label="Catégories affichées"></div><div id="msg" role="status">Chargement de l’agenda…</div><div id="view"></div></div></main>
 <dialog id="dlg"><form id="form"><h2 id="dt"></h2>
 <label>Titre<input id="f-title" required maxlength="120" autocomplete="off"></label>
 <div class="three"><label>Catégorie<select id="f-type"></select></label><label>Date<input id="f-date" type="date" required></label>
@@ -80,4 +91,4 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 <p id="warn" role="alert"></p>
 <div class="row"><button type="button" id="del">Supprimer</button><button type="button" id="cancel">Annuler</button><button id="save">Enregistrer</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Annuler</button></div>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=2"></script></body></html>

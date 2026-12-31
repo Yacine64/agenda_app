@@ -7,28 +7,35 @@ const monday=s=>plus(s,-((day(s).getDay()+6)%7)),min=t=>+t.slice(0,2)*60+ +t.sli
 const F=(s,o)=>day(s).toLocaleDateString('fr-FR',o),kind=e=>T[e.type]?e.type:'projet';
 const okD=/^\d{4}-\d\d-\d\d$/,okT=/^\d\d:\d\d$/;
 const now=()=>{const d=new Date;return{d:iso(d),m:d.getHours()*60+d.getMinutes()}};
-let evs=[],loaded=false,week=monday(now().d),off=new Set,editing=null,undoFn,tm;
+let evs=[],loaded=false,cur=now().d,week=monday(cur),view='',off=new Set,editing=null,undoFn,tm;
 const byTime=(a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||''))||a.id.localeCompare(b.id);
 const when=e=>e.start?e.start+'–'+e.end:'Journée';
 function card(e,style=''){return `<button class="ev ${e.done?'done':''}" data-id="${esc(e.id)}" style="background:var(--${kind(e)});${style}">`}
 function lanes(list){let out=[],grp=[],end=-1;const flush=()=>{const n=Math.max(...grp.map(g=>g.l))+1;grp.forEach(g=>g.n=n);out.push(...grp);grp=[]};
  for(const e of list){const s=min(e.start),f=min(e.end);if(grp.length&&s>=end){flush();end=-1}let l=0;while(grp.some(g=>g.l===l&&g.f>s))l++;grp.push({e,s,f,l});end=Math.max(end,f)}
  if(grp.length)flush();return out}
+const go=d=>{cur=d;week=monday(d);draw()};
+function setView(v){view=v;try{localStorage.setItem('agenda.vue',v)}catch(e){}draw()}
+try{view=localStorage.getItem('agenda.vue')||''}catch(e){}
+if(!['jour','semaine','liste'].includes(view))view=innerWidth<700?'jour':'semaine';
 function draw(){
- const days=[...Array(7)].map((_,i)=>plus(week,i)),n=now(),last=days[6],same=week.slice(0,7)===last.slice(0,7);
- $('title').textContent=(same?day(week).getDate():F(week,{day:'numeric',month:'long'}))+' – '+F(last,{day:'numeric',month:'long',year:'numeric'});
+ const one=view==='jour',all=[...Array(7)].map((_,i)=>plus(week,i)),days=one?[cur]:all,n=now(),first=days[0],last=days.at(-1),same=first.slice(0,7)===last.slice(0,7);
+ $('title').textContent=one?F(cur,{weekday:'long',day:'numeric',month:'long'}):(same?day(first).getDate():F(first,{day:'numeric',month:'short'}))+' – '+F(last,{day:'numeric',month:same?'long':'short',year:'numeric'});
+ for(const b of $('views').children)b.setAttribute('aria-pressed',b.dataset.v===view);
+ $('prev').setAttribute('aria-label',one?'Jour précédent':'Semaine précédente');$('fwd').setAttribute('aria-label',one?'Jour suivant':'Semaine suivante');
  const nx=evs.find(e=>!e.done&&e.start&&(e.date>n.d||e.date===n.d&&min(e.end)>n.m));
  $('next').textContent=!loaded?'\u00a0':nx?(nx.date===n.d&&min(nx.start)<=n.m?'En cours : ':'Prochain : ')+nx.title+', '+(nx.date===n.d?'aujourd’hui':F(nx.date,{weekday:'long',day:'numeric',month:'long'}))+' à '+nx.start:'Aucun événement à venir';
  $('cats').innerHTML=Object.entries(T).map(([k,v])=>`<button id="c-${k}" data-k="${k}" aria-pressed="${!off.has(k)}" style="background:var(--${k})">${v}</button>`).join('');
  const act=document.activeElement?.dataset?.id;
- const vis=evs.filter(e=>e.date>=week&&e.date<=last&&!off.has(kind(e)));
- if(loaded)$('msg').textContent=vis.length?'':off.size?'Rien dans les catégories affichées cette semaine.':'Rien de prévu cette semaine. Touche « Ajouter » pour commencer.';
- if(innerWidth>=860){
+ const vis=evs.filter(e=>e.date>=first&&e.date<=last&&!off.has(kind(e)));
+ if(loaded)$('msg').textContent=vis.length?'':off.size?'Rien dans les catégories affichées.':one?'Rien de prévu ce jour-là.':'Rien de prévu cette semaine.';
+ if(view!=='liste'){
   const tv=vis.filter(e=>e.start),lo=Math.min(8,...tv.map(e=>min(e.start)/60|0)),hi=Math.max(19,...tv.map(e=>Math.ceil(min(e.end)/60)));
-  let h='<div class="grid"><div class="dh"></div>'+days.map(d=>`<div class="dh ${d===n.d?'now':''}">${F(d,{weekday:'short'})}<b>${day(d).getDate()}</b></div>`).join('');
+  const head=d=>`<button class="dh ${d===n.d?'now':''}" data-go="${d}" ${one&&d===cur?'aria-current="date"':''} aria-label="${F(d,{weekday:'long',day:'numeric',month:'long'})}">${F(d,{weekday:'short'})}<b>${day(d).getDate()}</b></button>`;
+  let h=(one?`<div class="strip">${all.map(head).join('')}</div>`:'')+`<div class="grid ${one?'g1':'g7'}">`+(one?'':'<div class="dh"></div>'+days.map(head).join(''));
   if(vis.some(e=>!e.start))h+='<div class="all"></div>'+days.map(d=>'<div class="all">'+vis.filter(e=>e.date===d&&!e.start).map(e=>card(e)+`<b>${esc(e.title)}</b></button>`).join('')+'</div>').join('');
-  h+=`<div class="hrs" style="height:${(hi-lo)*H}px">`+[...Array(hi-lo)].map((_,i)=>i?`<span style="top:${i*H}px">${lo+i} h</span>`:'').join('')+'</div>';
-  h+=days.map(d=>`<div class="col ${d===n.d?'now':''}" data-d="${d}" data-lo="${lo}">`+lanes(tv.filter(e=>e.date===d)).map(({e,s,f,l,n})=>card(e,`top:${(s/60-lo)*H}px;height:${Math.max(24,(f-s)/60*H)}px;left:${l/n*100}%;width:${100/n}%`)+`<b>${esc(e.title)}</b>${f-s>=45?esc(when(e)+(e.place?' · '+e.place:'')):''}</button>`).join('')+(d===n.d&&n.m>=lo*60&&n.m<=hi*60?`<div class="line" style="top:${(n.m/60-lo)*H}px"></div>`:'')+'</div>').join('');
+  h+=`<div class="hrs" style="height:${(hi-lo)*H}px">`+[...Array(hi-lo)].map((_,i)=>`<span style="top:${i*H}px">${lo+i}<i> h</i></span>`).join('')+'</div>';
+  h+=days.map(d=>`<div class="col ${d===n.d?'now':''}" data-d="${d}" data-lo="${lo}">`+lanes(tv.filter(e=>e.date===d)).map(({e,s,f,l,n})=>card(e,`top:${(s/60-lo)*H}px;height:${Math.max(24,(f-s)/60*H)}px;left:${l/n*100}%;width:${100/n}%`)+`<b>${esc(e.title)}</b>${f-s>=45||one?`<span>${esc(when(e)+(e.place?' · '+e.place:''))}</span>`:''}</button>`).join('')+(d===n.d&&n.m>=lo*60&&n.m<=hi*60?`<div class="line" style="top:${(n.m/60-lo)*H}px"></div>`:'')+'</div>').join('');
   $('view').innerHTML=h+'</div>';
  }else $('view').innerHTML='<div class="list">'+days.map(d=>{const l=vis.filter(e=>e.date===d);return `<section><h2 class="${d===n.d?'now':''}">${F(d,{weekday:'long',day:'numeric',month:'long'})}</h2>${l.map(e=>card(e)+`<span>${esc(when(e))}</span><b>${esc(e.title)}</b>${e.place?`<small>${esc(e.place)}</small>`:''}</button>`).join('')||'<p>Rien de prévu</p>'}</section>`}).join('')+'</div>';
  if(act)[...document.querySelectorAll('.ev')].find(b=>b.dataset.id===act)?.focus({preventScroll:true});
@@ -47,14 +54,18 @@ $('form').oninput=sync;
 $('form').onsubmit=async ev=>{ev.preventDefault();const v=check();if(!v.title||v.start&&v.end<=v.start)return;$('save').disabled=true;
  const id=editing,old=evs.find(e=>e.id===id),nid=id||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  const ok=await run(()=>id?ref(id).update(v):ref(nid).set(v),id?'Modification enregistrée':'Événement ajouté',()=>id?ref(id).set(strip(old)):ref(nid).delete());
- $('save').disabled=false;if(ok){$('dlg').close();week=monday(v.date);draw()}else $('warn').textContent='Non enregistré. Réessaie.'};
+ $('save').disabled=false;if(ok){$('dlg').close();go(v.date)}else $('warn').textContent='Non enregistré. Réessaie.'};
 $('del').onclick=async()=>{const id=editing,old=evs.find(e=>e.id===id);if(old&&await run(()=>ref(id).delete(),'« '+old.title+' » supprimé',()=>ref(id).set(strip(old))))$('dlg').close()};
 $('cancel').onclick=()=>$('dlg').close();
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
-$('add').onclick=()=>{const t=now().d;blank(t>=week&&t<=plus(week,6)?t:week)};
-$('prev').onclick=()=>{week=plus(week,-7);draw()};$('fwd').onclick=()=>{week=plus(week,7);draw()};$('today').onclick=()=>{week=monday(now().d);draw()};
+$('add').onclick=()=>{const t=now().d;blank(view==='jour'?cur:t>=week&&t<=plus(week,6)?t:week)};
+const step=s=>go(plus(cur,s*(view==='jour'?1:7)));
+$('prev').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);$('today').onclick=()=>go(now().d);
+$('views').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
+let tx=0,ty=0;$('view').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('view').addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-tx,y=e.changedTouches[0].clientY-ty;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))step(x<0?1:-1)},{passive:true});
 $('cats').onclick=e=>{const k=e.target.dataset.k;if(k){off.has(k)?off.delete(k):off.add(k);draw();$('c-'+k).focus()}};
-$('view').onclick=e=>{const b=e.target.closest('.ev'),c=e.target.closest('.col');if(b){const x=evs.find(v=>v.id===b.dataset.id);if(x)open(x,x.id)}else if(c){const m=(+c.dataset.lo+(e.clientY-c.getBoundingClientRect().top)/H)*60;blank(c.dataset.d,Math.floor(m/30)*30)}};
+$('view').onclick=e=>{const g=e.target.closest('[data-go]');if(g){cur=g.dataset.go;setView('jour');return}const b=e.target.closest('.ev'),c=e.target.closest('.col');if(b){const x=evs.find(v=>v.id===b.dataset.id);if(x)open(x,x.id)}else if(c){const m=(+c.dataset.lo+(e.clientY-c.getBoundingClientRect().top)/H)*60;blank(c.dataset.d,Math.floor(m/30)*30)}};
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;draw()}});
 setInterval(draw,60000);
 
