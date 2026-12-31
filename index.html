@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Mon agenda</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src 'self' data:">
+<meta name="theme-color" content="#ffd23f"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15152b);--ink:light-dark(#1b1b3a,#f1f0fa);--soft:light-dark(#5b5b78,#b3b2cc);--line:light-dark(#dddce8,#34345a);--head:light-dark(#ffd23f,#ffd23f);--today:light-dark(#fff6d3,#26264a);
+--cours:light-dark(#d5defe,#2c3f94);--salle:light-dark(#ffcdbd,#96391e);--travail:light-dark(#ffe58a,#705700);--projet:light-dark(#b9ebe4,#12605a);--red:light-dark(#c62814,#ff8d78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;padding:0 16px;background:transparent;font-weight:600}
+:focus-visible{outline:3px solid #3d5afe;outline-offset:2px}
+header{background:var(--head);color:#1b1b3a;padding:calc(18px + env(safe-area-inset-top)) max(16px,3vw) 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.05;margin:0;flex:1 1 260px}
+#next{margin:8px 0 14px;font-size:17px}
+header button{border:2px solid #1b1b3a}header .ar{width:44px;padding:0;font-size:20px}
+header .main{background:#1b1b3a;color:#fff;margin-left:auto}
+main{padding:14px max(16px,3vw) 90px}
+#cats{margin-bottom:12px}
+#cats button{border:2px solid transparent;color:var(--ink);padding:0 14px}
+#cats button[aria-pressed=false]{background:transparent!important;border-color:var(--line);color:var(--soft);text-decoration:line-through}
+#msg{padding:12px 0;color:var(--soft)}#msg:empty{display:none}
+.grid{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr))}
+.dh{padding:6px;font-weight:600;border-bottom:2px solid var(--ink)}
+.dh b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.dh.now,.col.now{background:var(--today)}
+.all{padding:4px 3px;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
+.hrs,.col{position:relative}.hrs span{position:absolute;right:8px;font-size:13px;color:var(--soft);transform:translateY(-50%)}
+.col{border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 68px;cursor:copy}
+.ev{display:block;width:100%;min-height:0;text-align:left;border-radius:7px;padding:4px 7px;font-weight:400;font-size:13px;line-height:1.2;overflow:hidden;color:var(--ink);overflow-wrap:break-word}
+.ev b{display:block;font-weight:600}.col .ev{position:absolute;border:1px solid var(--bg)}
+.done b{text-decoration:line-through}.done{opacity:.6}
+.line{position:absolute;left:0;right:0;border-top:2px solid var(--red);pointer-events:none;z-index:2}
+.list section{padding:12px 0;border-bottom:1px solid var(--line)}
+.list h2{font-size:19px;margin:0 0 8px;font-weight:800}.list h2.now::after{content:" · aujourd’hui";color:var(--red)}
+.list p{margin:0;color:var(--soft)}
+.list .ev{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 10px;font-size:16px;padding:11px 12px;margin-top:6px;min-height:44px}
+.list .ev small{grid-column:2;font-size:14px}
+dialog{width:min(520px,calc(100vw - 24px));border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink);box-shadow:0 12px 50px #0007}
+dialog::backdrop{background:#0b0b2299}
+dialog h2{margin:0 0 12px;font-size:24px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:12px}
+label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:44px;margin-top:4px;padding:9px 11px;font-size:16px;font-weight:400;background:var(--bg);border:1px solid var(--soft);border-radius:9px}
+.three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.ck{display:flex;gap:10px;align-items:center;min-height:32px}.ck input{width:20px;height:20px}
+#warn{color:var(--red);margin:0 0 10px}#warn:empty{display:none}
+#save{background:#1b1b3a;color:#fff;margin-left:auto}:root #save{background:light-dark(#1b1b3a,#ffd23f);color:light-dark(#fff,#1b1b3a)}
+#del{color:var(--red);padding:0 8px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1b3a;color:#fff;border:1px solid #fff5;border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;z-index:5;min-height:52px;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}#toast button{color:#ffd23f}
+#sync{border:0!important;margin-left:auto;font-size:14px;padding:0 4px;text-align:right}
+#setup{max-width:560px}#setup[hidden]{display:none}#setup li{margin-bottom:8px}#setup ol{padding-left:22px}#setup h2{font-size:24px}#setup a{color:inherit;font-weight:600}#go{background:#1b1b3a;color:#fff}#serr{color:var(--red)}
+</style></head><body>
+<header><div class="row"><h1 id="title">Mon agenda</h1><button class="main" id="add">Ajouter</button></div>
+<p id="next">&nbsp;</p>
+<div class="row"><button class="ar" id="prev" aria-label="Semaine précédente">‹</button><button id="today">Aujourd’hui</button><button class="ar" id="fwd" aria-label="Semaine suivante">›</button><button id="sync" aria-live="polite"></button></div></header>
+<main><section id="setup" hidden><h2>Relier l’app à ton agenda</h2>
+<p>À faire une seule fois sur ce téléphone.</p>
+<ol><li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">la création de jeton GitHub</a>.</li>
+<li>Dans « Repository access », choisis « Only select repositories », puis seulement <b>agenda_data</b>.</li>
+<li>Dans « Permissions », ajoute <b>Contents</b> en « Read and write ».</li>
+<li>Crée le jeton, copie-le et colle-le ici. Ne l’envoie à personne.</li></ol>
+<form id="sform"><label>Dépôt des données<input id="s-repo" required pattern="[\w.\-]+/[\w.\-]+" autocapitalize="off" autocomplete="off"></label>
+<label>Jeton GitHub<input id="s-token" type="password" required autocomplete="off"></label><p id="serr" role="alert"></p><button id="go">Relier</button></form></section>
+<div id="body"><div class="row" id="cats" aria-label="Catégories affichées"></div><div id="msg" role="status">Chargement de l’agenda…</div><div id="view"></div></div></main>
+<dialog id="dlg"><form id="form"><h2 id="dt"></h2>
+<label>Titre<input id="f-title" required maxlength="120" autocomplete="off"></label>
+<div class="three"><label>Catégorie<select id="f-type"></select></label><label>Date<input id="f-date" type="date" required></label>
+<label>Début<input id="f-start" type="time"></label><label>Fin<input id="f-end" type="time"></label></div>
+<label class="ck"><input type="checkbox" id="f-all">Toute la journée</label>
+<label>Lieu<input id="f-place" maxlength="120" autocomplete="off"></label>
+<label>Note<textarea id="f-note" rows="2" maxlength="2000"></textarea></label>
+<label class="ck"><input type="checkbox" id="f-done">C’est fait</label>
+<p id="warn" role="alert"></p>
+<div class="row"><button type="button" id="del">Supprimer</button><button type="button" id="cancel">Annuler</button><button id="save">Enregistrer</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Annuler</button></div>
+<script src="app.js"></script></body></html>
