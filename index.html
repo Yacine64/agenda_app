@@ -54,6 +54,8 @@ label input:not([type=checkbox]),select,textarea{display:block;width:100%;min-he
 #del{color:var(--red);padding:0 8px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1b3a;color:#fff;border:1px solid #fff5;border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:8px;z-index:5;min-height:52px;max-width:calc(100vw - 24px)}
 #toast[hidden]{display:none}#toast button{color:#ffd23f}
+#peek{padding:0}#peek>div{padding:20px}#peek h2{overflow-wrap:anywhere}#peek p{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}#peek p:empty{display:none}#peek #pw::first-letter{text-transform:uppercase}dialog h2:focus{outline:0}
+#ok{width:100%;min-height:56px;margin:10px 0;border:2px solid var(--ink);font-size:18px}#ok.big{background:light-dark(#1b1b3a,#ffd23f);color:light-dark(#fff,#1b1b3a)}#peek .row button{flex:1;border:1px solid var(--soft)}
 #views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px;border:2px solid var(--ink);border-radius:12px;margin-bottom:12px;overflow:hidden}
 #views button{border-radius:0;padding:0}#views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 button.dh{border-radius:0;text-align:left;min-height:0}
@@ -80,7 +82,9 @@ button.dh{border-radius:0;text-align:left;min-height:0}
 <label>Jeton GitHub<input id="s-token" type="password" required autocomplete="off"></label><p id="serr" role="alert"></p><button id="go">Relier</button></form></section>
 <div id="body"><div id="views" role="group" aria-label="Vue"><button data-v="jour">Jour</button><button data-v="semaine">Semaine</button><button data-v="liste">Liste</button></div>
 <div class="row" id="cats" aria-label="Catégories affichées"></div><div id="msg" role="status">Chargement de l’agenda…</div><div id="view"></div></div></main>
-<dialog id="dlg"><form id="form"><h2 id="dt"></h2>
+<dialog id="peek" aria-labelledby="pt"><div><h2 id="pt" tabindex="-1"></h2><p id="pw"></p><p id="pp"></p><p id="pn"></p>
+<button id="ok"></button><div class="row"><button id="edit">Modifier</button><button id="shut">Fermer</button></div></div></dialog>
+<dialog id="dlg"><form id="form"><h2 id="dt" tabindex="-1"></h2>
 <label>Titre<input id="f-title" required maxlength="120" autocomplete="off"></label>
 <div class="three"><label>Catégorie<select id="f-type"></select></label><label>Date<input id="f-date" type="date" required></label>
 <label>Début<input id="f-start" type="time"></label><label>Fin<input id="f-end" type="time"></label></div>
@@ -91,4 +95,4 @@ button.dh{border-radius:0;text-align:left;min-height:0}
 <p id="warn" role="alert"></p>
 <div class="row"><button type="button" id="del">Supprimer</button><button type="button" id="cancel">Annuler</button><button id="save">Enregistrer</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Annuler</button></div>
-<script src="app.js?v=2"></script></body></html>
+<script src="app.js?v=3"></script></body></html>

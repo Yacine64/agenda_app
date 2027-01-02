@@ -44,7 +44,7 @@ const read=()=>({title:$('f-title').value.trim(),type:$('f-type').value,date:$('
 function fill(e){for(const k of['title','type','date','start','end','place','note'])$('f-'+k).value=e[k]??'';$('f-all').checked=!e.start;$('f-done').checked=!!e.done;sync()}
 function sync(){const a=$('f-all').checked;for(const k of['start','end']){$('f-'+k).disabled=a;$('f-'+k).required=!a}check()}
 function check(){const v=read();let w='';if(v.start&&v.end&&v.date){if(v.end<=v.start)w='La fin doit être après le début.';else{const c=evs.filter(e=>e.id!==editing&&e.date===v.date&&e.start&&e.start<v.end&&e.end>v.start);if(c.length)w='Chevauche : '+c.map(e=>e.title+' ('+when(e)+')').join(', ')}}$('warn').textContent=w;return v}
-function open(e,id){editing=id;$('dt').textContent=id?'Modifier l’événement':'Nouvel événement';$('del').hidden=!id;$('del').style.display=id?'':'none';fill(e);if(!$('dlg').open)$('dlg').showModal()}
+function open(e,id){editing=id;$('dt').textContent=id?'Modifier l’événement':'Nouvel événement';$('del').hidden=!id;$('del').style.display=id?'':'none';fill(e);if(!$('dlg').open)$('dlg').showModal();$('dt').focus()}
 function blank(date,s=18*60){open({title:'',type:'projet',date,start:hm(s),end:hm(Math.min(s+60,1439))},null);$('f-title').focus()}
 function toast(t,fn){clearTimeout(tm);$('tt').textContent=t;undoFn=fn;$('undo').hidden=!fn;$('undo').style.display=fn?'':'none';$('toast').hidden=false;tm=setTimeout(()=>$('toast').hidden=true,8000)}
 const strip=({id,...r})=>r,ref=id=>({set:v=>push(id,v),update:v=>push(id,{...strip(evs.find(e=>e.id===id)||{id}),...v}),delete:()=>push(id,null)});
@@ -56,6 +56,11 @@ $('form').onsubmit=async ev=>{ev.preventDefault();const v=check();if(!v.title||v
  const ok=await run(()=>id?ref(id).update(v):ref(nid).set(v),id?'Modification enregistrée':'Événement ajouté',()=>id?ref(id).set(strip(old)):ref(nid).delete());
  $('save').disabled=false;if(ok){$('dlg').close();go(v.date)}else $('warn').textContent='Non enregistré. Réessaie.'};
 $('del').onclick=async()=>{const id=editing,old=evs.find(e=>e.id===id);if(old&&await run(()=>ref(id).delete(),'« '+old.title+' » supprimé',()=>ref(id).set(strip(old))))$('dlg').close()};
+let seen=null;
+function peek(e){seen=e.id;$('pt').textContent=e.title;$('pw').textContent=F(e.date,{weekday:'long',day:'numeric',month:'long'})+', '+(e.start?when(e):'toute la journée');$('pp').textContent=e.place||'';$('pn').textContent=e.note||'';$('ok').textContent=e.done?'Remettre à faire':'C’est fait';$('ok').className=e.done?'':'big';$('peek').showModal();$('pt').focus()}
+$('ok').onclick=async()=>{const e=evs.find(x=>x.id===seen);$('peek').close();if(!e)return;const id=e.id,was=!!e.done;await run(()=>ref(id).update({done:!was}),was?'Remis à faire':'« '+e.title+' » est fait',()=>ref(id).update({done:was}))};
+$('edit').onclick=()=>{const e=evs.find(x=>x.id===seen);$('peek').close();if(e)open(e,e.id)};
+$('shut').onclick=()=>$('peek').close();$('peek').onclick=e=>{if(e.target===$('peek'))$('peek').close()};
 $('cancel').onclick=()=>$('dlg').close();
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
 $('add').onclick=()=>{const t=now().d;blank(view==='jour'?cur:t>=week&&t<=plus(week,6)?t:week)};
@@ -65,7 +70,7 @@ $('views').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
 let tx=0,ty=0;$('view').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 $('view').addEventListener('touchend',e=>{const x=e.changedTouches[0].clientX-tx,y=e.changedTouches[0].clientY-ty;if(Math.abs(x)>70&&Math.abs(x)>2*Math.abs(y))step(x<0?1:-1)},{passive:true});
 $('cats').onclick=e=>{const k=e.target.dataset.k;if(k){off.has(k)?off.delete(k):off.add(k);draw();$('c-'+k).focus()}};
-$('view').onclick=e=>{const g=e.target.closest('[data-go]');if(g){cur=g.dataset.go;setView('jour');return}const b=e.target.closest('.ev'),c=e.target.closest('.col');if(b){const x=evs.find(v=>v.id===b.dataset.id);if(x)open(x,x.id)}else if(c){const m=(+c.dataset.lo+(e.clientY-c.getBoundingClientRect().top)/H)*60;blank(c.dataset.d,Math.floor(m/30)*30)}};
+$('view').onclick=e=>{const g=e.target.closest('[data-go]');if(g){cur=g.dataset.go;setView('jour');return}const b=e.target.closest('.ev'),c=e.target.closest('.col');if(b){const x=evs.find(v=>v.id===b.dataset.id);if(x)peek(x)}else if(c){const m=(+c.dataset.lo+(e.clientY-c.getBoundingClientRect().top)/H)*60;blank(c.dataset.d,Math.floor(m/30)*30)}};
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth!==wide){wide=innerWidth;draw()}});
 setInterval(draw,60000);
 
